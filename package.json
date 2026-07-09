@@ -1,0 +1,12 @@
+{
+  "name": "dns_cli_tool",
+  "version": "1.0.0",
+  "description": "DNS validation tool for SPF, DMARC, and DKIM",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
