@@ -18,10 +18,12 @@
             --verdict-pass: #16a34a;
             --verdict-warn: #d97706;
             --verdict-fail: #dc2626;
+            --verdict-info: #2563eb;
 
             --verdict-pass-bg: #f0fdf4;
             --verdict-warn-bg: #fffbeb;
             --verdict-fail-bg: #fef2f2;
+            --verdict-info-bg: #eff6ff;
         }
 
         * {
@@ -195,6 +197,10 @@
             border-left: 4px solid var(--verdict-fail);
         }
 
+        .result-card.verdict-info {
+            border-left: 4px solid var(--verdict-info);
+        }
+
         .card-header {
             display: flex;
             justify-content: space-between;
@@ -234,6 +240,11 @@
         .verdict-badge.fail {
             color: var(--verdict-fail);
             background-color: var(--verdict-fail-bg);
+        }
+
+        .verdict-badge.info {
+            color: var(--verdict-info);
+            background-color: var(--verdict-info-bg);
         }
 
         .record-box {
@@ -459,6 +470,17 @@
                         `;
                     });
                     dkimContent += `</div>`;
+                } else if (data.dkim.verdict === 'INFO') {
+                    dkimContent += `
+                        <div style="margin-top: 1rem; padding: 1rem; background: var(--verdict-info-bg); border: 1px solid #bfdbfe; border-radius: 4px; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <label style="font-size: 0.8rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">Check a Custom Selector</label>
+                            <p style="font-size: 0.8rem; color: #1e3a8a; margin: 0; line-height: 1.4;">If you have a DKIM record configured with a custom selector (e.g. <code>mail</code>, <code>sig1</code>, <code>k1</code>), provide it below to run a targeted lookup:</p>
+                            <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
+                                <input type="text" id="inline-selector-input" placeholder="Enter selector (e.g. s1)" style="flex: 1; padding: 0.375rem 0.75rem; font-size: 0.85rem; border: 1px solid #bfdbfe; border-radius: 4px; height: 36px; outline: none; background: #fff;">
+                                <button type="button" id="inline-selector-btn" style="height: 36px; padding: 0 1rem; font-size: 0.85rem; background: var(--verdict-info); border-color: var(--verdict-info); color: #fff; cursor: pointer; border-radius: 4px; font-weight: 500;">Verify</button>
+                            </div>
+                        </div>
+                    `;
                 }
             }
 
@@ -468,17 +490,55 @@
             // 3. DMARC Card
             const dmarcCard = document.createElement('div');
             dmarcCard.className = `result-card verdict-${data.dmarc.verdict.toLowerCase()}`;
+            
+            let dmarcBadges = `<span class="verdict-badge ${data.dmarc.verdict.toLowerCase()}">${data.dmarc.verdict}</span>`;
+            if (data.dmarc.policy === 'none') {
+                dmarcBadges += `<span class="verdict-badge info" style="margin-left: 0.5rem; text-transform: uppercase; font-size: 0.65rem;">Monitoring Only</span>`;
+            }
+
+            let dmarcExplanation = '';
+            if (data.dmarc.policy === 'none') {
+                dmarcExplanation = `
+                    <div style="margin-top: 0.75rem; padding: 0.75rem; background: var(--verdict-warn-bg); border: 1px solid #fef3c7; border-radius: 4px; font-size: 0.8rem; color: #b45309; line-height: 1.4;">
+                        <strong>ℹ️ Monitoring vs. Enforcement:</strong><br>
+                        A policy of <code>p=none</code> is standard for monitoring mail flow during setup. However, to actively block spoofers, you must eventually transition to a stricter policy like <code>p=quarantine</code> (delivers suspicious mail to spam) or <code>p=reject</code> (blocks unauthorized mail completely).
+                    </div>
+                `;
+            }
+
             dmarcCard.innerHTML = `
                 <div class="card-header">
                     <h2 class="card-title">DMARC</h2>
-                    <span class="verdict-badge ${data.dmarc.verdict.toLowerCase()}">${data.dmarc.verdict}</span>
+                    <div style="display: flex; align-items: center;">${dmarcBadges}</div>
                 </div>
                 ${getRecordHtml(data.dmarc.record)}
                 <p class="reason-box">${escapeHtml(data.dmarc.reason)}</p>
+                ${dmarcExplanation}
             `;
             grid.appendChild(dmarcCard);
 
             resultsContainer.appendChild(grid);
+
+            // Bind inline selector search if present
+            const inlineBtn = document.getElementById('inline-selector-btn');
+            if (inlineBtn) {
+                const inlineInput = document.getElementById('inline-selector-input');
+                inlineBtn.addEventListener('click', () => {
+                    const selectorVal = inlineInput.value.trim();
+                    if (selectorVal) {
+                        selectorInput.value = selectorVal;
+                        form.dispatchEvent(new Event('submit'));
+                    } else {
+                        inlineInput.focus();
+                    }
+                });
+                inlineInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        inlineBtn.click();
+                    }
+                });
+            }
         }
 
         function escapeHtml(str) {

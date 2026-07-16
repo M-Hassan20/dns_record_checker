@@ -153,7 +153,8 @@ function evaluateDmarc(records) {
         return {
             verdict: 'WARN',
             record,
-            reason: 'DMARC policy is set to "p=none" (monitoring only). While helpful during initial setup, it does not prevent spoofers from sending emails on your behalf.'
+            policy,
+            reason: 'DMARC policy is set to "p=none" (monitoring only). This is not an error; it is a standard monitoring policy used to collect activity reports without affecting email delivery. However, it does not actively prevent spoofers from sending emails on your behalf. We recommend transitioning to a stricter enforcement policy ("quarantine" or "reject") once you have verified your legitimate email sending sources.'
         };
     }
 
@@ -162,6 +163,7 @@ function evaluateDmarc(records) {
         return {
             verdict: 'WARN',
             record,
+            policy,
             reason: `DMARC policy is set to "${policy}", but no aggregate reporting URI ("rua") is specified. You will not receive domain activity reports.`
         };
     }
@@ -169,6 +171,7 @@ function evaluateDmarc(records) {
     return {
         verdict: 'PASS',
         record,
+        policy,
         reason: `Valid DMARC record found with policy "p=${policy}" and aggregate reporting enabled.`
     };
 }
@@ -404,8 +407,8 @@ async function checkDomain(domain, selector) {
             }
 
             if (!foundAny) {
-                console.log('Verdict: FAIL');
-                console.log('Reason : No DKIM records found using common selectors (default, google, k1, mail, mail2, sig1, selector1, selector2). Specify a selector as a command line argument if you use a custom one.\n');
+                console.log('Verdict: INFO');
+                console.log('Reason : No DKIM records found using common selectors. Since DKIM records require a specific selector to be queried, we could not verify your DKIM configuration. Specify your selector as a command line argument (e.g. node check_dns_records.js domain.com selector) to verify.\n');
             }
         }
 

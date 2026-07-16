@@ -73,8 +73,8 @@ app.get(['/api/check', '/check'], async (req, res) => {
                 }
             }
 
-            let overallVerdict = 'FAIL';
-            let overallReason = 'No DKIM records found using common selectors (default, google, k1, mail, mail2, sig1, selector1, selector2).';
+            let overallVerdict = 'INFO';
+            let overallReason = 'No DKIM records were found using common selectors. Since DKIM records require a specific selector to be queried, we could not verify your DKIM configuration without it. If you know your DKIM selector, please enter it to run a targeted verification check.';
 
             if (foundAny) {
                 const hasPass = results.some(r => r.verdict === 'PASS');
@@ -111,7 +111,8 @@ app.get(['/api/check', '/check'], async (req, res) => {
             dmarc: {
                 verdict: dmarcResult.verdict,
                 record: dmarcResult.record || null,
-                reason: dmarcResult.reason
+                reason: dmarcResult.reason,
+                policy: dmarcResult.policy || null
             },
             dkim: dkimResult
         });
